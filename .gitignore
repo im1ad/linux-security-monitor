@@ -1,0 +1,53 @@
+# Logs
+*.log
+logs/
+
+# Reports
+reports/
+*.txt
+
+# AIDE databases
+*.db
+*.db.new
+*.db.gz
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*~
+
+# Python
+__pycache__/
+*.pyc
+
+# VS Code
+.vscode/
+
+# JetBrains
+.idea/
+
+# Environment variables
+.env
+.env.*
+
+# Build files
+build/
+dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local configuration
+config/local.*
+
+# Secrets
+*.pem
+*.key
+*.crt
+*.p12
+*.kdbx
+
+# Git submodules
+.gitmodules
