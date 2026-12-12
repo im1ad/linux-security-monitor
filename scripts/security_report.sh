@@ -19,6 +19,7 @@ trap 'rm -f $LOCKFILE' EXIT
 REPORT_DIR="${REPORT_DIR:-/tmp}"
 REPORT_FILE="$REPORT_DIR/security_report_$(date +%Y%m%d).txt"
 
+
 EMAIL_TO="${EMAIL_TO:-root}"
 EMAIL_SUBJECT="Daily Security Report - $(date +%Y-%m-%d)"
 
@@ -318,7 +319,7 @@ echo ""
     
     echo ""
     echo "Number of hidden processes detected:"
-    HIDDEN_COUNT=$(sudo unhide quick 2>/dev/null | grep -c "HIDDEN PID" || echo 0)
+    HIDDEN_COUNT=$(sudo unhide quick 2>/dev/null | awk '/HIDDEN PID/ { count++ } END { print count+0 }')
     if [ "$HIDDEN_COUNT" -gt 0 ]; then
         echo "⚠️  $HIDDEN_COUNT hidden PIDs detected (investigate)."
     else
@@ -697,15 +698,95 @@ fi
 # 4. DNS Encryption Status (DoT)
 echo "→ DNS Encryption Status:"
     if resolvectl status | grep -q "+DNSOverTLS"; then
-
-
-    echo "  ✅ DNS over TLS (DoT) is ACTIVE. ISP cannot snoop on your DNS."
+    echo "  ✅ DNS over TLS (DoT) is ACTIVE. DNS queries to the configured resolver are encrypted."
 else
-    echo "  ⚠️ DNS over TLS is INACTIVE. DNS queries are plaintext."
+    echo "  ⚠️ DNS over TLS is INACTIVE. DNS queries may be unencrypted, depending on resolver configuration."
 fi
 
 echo ""
 
+
+echo "--- 29. AppArmor Enforcement Monitor ---"
+
+# ---------- A. Profile mode summary ----------
+if command -v aa-status >/dev/null 2>&1; then
+    ENFORCED=$(aa-status --enforced 2>/dev/null)
+    COMPLAINING=$(aa-status --complaining 2>/dev/null)
+
+    echo "→ Enforcing: ${ENFORCED:-Unknown} | Complaining: ${COMPLAINING:-Unknown}"
+
+    if [ -n "$COMPLAINING" ] && [ "$COMPLAINING" != "0" ]; then
+        echo "⚠️ Profiles in complain mode (logging, not enforcing):"
+
+        aa-status 2>/dev/null | awk '
+            /profiles are in complain mode/ {f=1; next}
+            /profiles are in enforce mode|profiles are in kill mode|profiles are in unconfined mode|processes are/ {f=0}
+            f && /^[[:space:]]+/ {print "     " $1}
+        '
+    fi
+else
+    echo "⚠️ AppArmor tools not installed."
+fi
+
+echo ""
+
+# ---------- B. DENIED events (rolling 24 hours) ----------
+echo "→ AppArmor DENIED events (rolling last 24h):"
+
+if command -v journalctl >/dev/null 2>&1; then
+    DENIED_LOG=$(journalctl --since "24 hours ago" \
+        --grep='apparmor="DENIED"' \
+        --no-pager -o cat 2>/dev/null)
+    JOURNAL_STATUS=$?
+
+    if [ "$JOURNAL_STATUS" -ne 0 ]; then
+        echo "⚠️ Unable to read the system journal."
+    elif [ -z "$DENIED_LOG" ]; then
+        echo "✅ No AppArmor DENIED events found in the journal for the last 24h."
+    else
+        DENIED_COUNT=$(printf '%s\n' "$DENIED_LOG" | grep -c .)
+
+        echo "⚠️ $DENIED_COUNT AppArmor denial event(s) found."
+
+        echo "→ Top profiles generating denials:"
+        printf '%s\n' "$DENIED_LOG" |
+            grep -o 'profile="[^"]*"' |
+            sort | uniq -c | sort -nr | head -5 | sed 's/^/     /'
+
+        echo "→ Most recent denial (truncated):"
+        printf '%s\n' "$DENIED_LOG" |
+            tail -1 | cut -c1-180 | sed 's/^/     /'
+    fi
+else
+    echo "⚠️ journalctl is unavailable; denial monitoring could not run."
+fi
+
+echo ""
+
+# ---------- C. Verify custom lab profile ----------
+echo "→ Custom lab profile status:"
+
+if command -v aa-status >/dev/null 2>&1; then
+    AA_STATUS_OUTPUT=$(aa-status 2>/dev/null)
+
+    if printf '%s\n' "$AA_STATUS_OUTPUT" | grep -q "apparmor_lab/test_script.sh"; then
+        if printf '%s\n' "$AA_STATUS_OUTPUT" | awk '
+            /profiles are in enforce mode/ {f=1; next}
+            /profiles are in complain mode|profiles are in kill mode|profiles are in unconfined mode|processes are/ {f=0}
+            f
+        ' | grep -q "apparmor_lab/test_script.sh"; then
+            echo "✅ Lab profile is ENFORCED."
+        else
+            echo "⚠️ Lab profile is loaded, but enforcing status was not confirmed."
+        fi
+    else
+        echo "ℹ️ Lab profile is not currently loaded."
+    fi
+else
+    echo "⚠️ Cannot verify lab profile: aa-status unavailable."
+fi
+
+echo ""
 
 
     # ----------------------------------------------------------------------

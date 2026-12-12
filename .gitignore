@@ -1,10 +1,7 @@
-# Logs
+# Logs and generated reports
 *.log
 logs/
-
-# Reports
 reports/
-*.txt
 
 # AIDE databases
 *.db
@@ -21,19 +18,28 @@ reports/
 __pycache__/
 *.pyc
 
-# VS Code
+# Editors
 .vscode/
-
-# JetBrains
 .idea/
 
 # Environment variables
 .env
 .env.*
 
-# Build files
+# Build output
 build/
 dist/
+
+# Kernel module build artifacts
+*.ko
+*.o
+*.mod
+*.mod.c
+.*.cmd
+Module.symvers
+modules.order
+*.order
+.tmp_versions/
 
 # OS
 .DS_Store
@@ -51,3 +57,11 @@ config/local.*
 
 # Git submodules
 .gitmodules
+
+# Local security inventories and machine-specific baselines
+/baselines/
+/security_report.sh.save
+
+# Antivirus test artifacts
+/eicar_com.zip
+/eicar_test.txt

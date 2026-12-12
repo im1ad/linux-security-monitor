@@ -1,0 +1,27 @@
+# AppArmor profile template for the integrated security-monitor repository.
+# Review and test before installing or enforcing.
+
+abi <abi/5.0>,
+
+include <tunables/global>
+
+/home/*/linux-security-monitor/apparmor-lab/scripts/test_script.sh {
+    include <abstractions/base>
+    include <abstractions/bash>
+    include <abstractions/consoles>
+
+    # Permit reading the AppArmor execution context.
+    /proc/*/attr/current r,
+
+    # Permit reading the test script.
+    owner /home/*/linux-security-monitor/apparmor-lab/scripts/test_script.sh r,
+
+    # Permit the safe fixture.
+    owner /home/*/linux-security-monitor/apparmor-lab/tests/safe_file.txt r,
+
+    # Explicitly deny the restricted fixture.
+    deny owner /home/*/linux-security-monitor/apparmor-lab/tests/secret_file.txt r,
+
+    # cat executable: verify its resolved path before enabling this rule.
+    /usr/lib/cargo/bin/coreutils/cat mrix,
+}

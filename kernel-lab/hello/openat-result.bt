@@ -1,0 +1,22 @@
+tracepoint:syscalls:sys_enter_openat
+{
+    $p = str(args.filename);
+    if ($p == "/etc/hostname" || $p == "/etc/shadow") {
+        @path[tid] = $p;
+        @pending[tid] = 1;
+    }
+}
+
+tracepoint:syscalls:sys_exit_openat
+/@pending[tid]/
+{
+    if (args.ret >= 0) {
+        printf("PID=%-6d COMM=%-12s FILE=%s RESULT=SUCCESS FD=%ld\n",
+               pid, comm, @path[tid], args.ret);
+    } else {
+        printf("PID=%-6d COMM=%-12s FILE=%s RESULT=FAILED ERROR=%ld\n",
+               pid, comm, @path[tid], -args.ret);
+    }
+    delete(@path[tid]);
+    delete(@pending[tid]);
+}
