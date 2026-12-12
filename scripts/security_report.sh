@@ -21,7 +21,6 @@ REPORT_FILE="$REPORT_DIR/security_report_$(date +%Y%m%d).txt"
 
 
 EMAIL_TO="${EMAIL_TO:-root}"
-EMAIL_SUBJECT="Daily Security Report - $(date +%Y-%m-%d)"
 
 DATE_STAMP=$(date)
 HOST_NAME=$(hostname)
@@ -429,7 +428,7 @@ echo ""
             if [ -n "$SUSPICIOUS" ]; then
                 echo "🚨 POTENTIALLY EXECUTABLE FILES DETECTED:"
                 echo "$SUSPICIOUS" | head -10
-                if [ $(echo "$SUSPICIOUS" | wc -l) -gt 10 ]; then
+                if [ "$(echo "$SUSPICIOUS" | wc -l)" -gt 10 ]; then
                     echo "... and $(($(echo "$SUSPICIOUS" | wc -l) - 10)) more"
                 fi
             else
@@ -642,7 +641,7 @@ echo ""
         if [ -n "$NEW_PACKAGES" ]; then
             echo "⚠️  New packages installed since last check:"
             echo "$NEW_PACKAGES" | head -10
-            if [ $(echo "$NEW_PACKAGES" | wc -l) -gt 10 ]; then
+            if [ "$(echo "$NEW_PACKAGES" | wc -l)" -gt 10 ]; then
                 echo "... and $(($(echo "$NEW_PACKAGES" | wc -l) - 10)) more"
             fi
         else
