@@ -244,13 +244,22 @@ echo ""
     # ----------------------------------------------------------------------
     # 12. Kernel Modules (Tainted Check)
     # ----------------------------------------------------------------------
-    echo "--- 12. Kernel Modules (Rootkit Detection) ---"
-    TAINTED=$(lsmod | grep -E "\[.*taint.*\]" | wc -l)
-    if [ "$TAINTED" -gt 0 ]; then
-        echo "⚠️  Tainted kernel modules detected:"
-        lsmod | grep -E "\[.*taint.*\]" | head -5
+    echo "--- 12. Kernel Integrity (taint + modules) ---"
+    if [ -r /proc/sys/kernel/tainted ]; then
+        TAINT=$(< /proc/sys/kernel/tainted)
+        MODCOUNT=$(lsmod | tail -n +2 | wc -l)
+        echo "Loaded modules: $MODCOUNT | kernel taint value: $TAINT"
+        if [ "$TAINT" -ne 0 ]; then
+            echo "⚠️ Kernel is TAINTED:"
+            if (( TAINT & 1 ));    then echo "   - proprietary module loaded"; fi
+            if (( TAINT & 2 ));    then echo "   - module force-loaded"; fi
+            if (( TAINT & 4096 )); then echo "   - out-of-tree module loaded"; fi
+            if (( TAINT & 8192 )); then echo "   - unsigned module loaded"; fi
+        else
+            echo "✅ Kernel not tainted."
+        fi
     else
-        echo "✅ No tainted kernel modules. (Total: $(lsmod | wc -l) modules)"
+        echo "ℹ️ Cannot read /proc/sys/kernel/tainted."
     fi
     echo ""
 
