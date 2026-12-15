@@ -22,6 +22,11 @@ REPORT_FILE="$REPORT_DIR/security_report_$(date +%Y%m%d).txt"
 
 EMAIL_TO="${EMAIL_TO:-root}"
 
+# System-local overrides (kept out of Git)
+if [ -r /etc/security-monitor.conf ]; then
+    . /etc/security-monitor.conf
+fi
+
 DATE_STAMP=$(date)
 HOST_NAME=$(hostname)
 
@@ -635,7 +640,7 @@ echo ""
     # ----------------------------------------------------------------------
     echo "--- 26. Package Changes ---"
     
-    BASELINE_FILE="/tmp/package_baseline.txt"
+    BASELINE_FILE="/var/lib/security-monitor/baselines/packages/package_baseline.txt"
     CURRENT_PACKAGES=$(dpkg -l 2>/dev/null | grep -E '^ii' | awk '{print $2 " " $3}')
     
     if [ ! -f "$BASELINE_FILE" ]; then
@@ -796,6 +801,25 @@ fi
 
 echo ""
 
+
+    # ----------------------------------------------------------------------
+    # 30. Kernel Module Drift (read-only baselines)
+    # ----------------------------------------------------------------------
+    echo "--- 30. Kernel Module Drift (read-only) ---"
+    BSD="${BASELINE_SCRIPT_DIR:-}"
+    if [ -n "$BSD" ] && [ -x "$BSD/modules.sh" ] && [ -x "$BSD/module-files.sh" ]; then
+        for m in modules module-files; do
+            bash "$BSD/$m.sh" >/dev/null 2>&1; rc=$?
+            case "$rc" in
+                0) echo "✅ $m: clean" ;;
+                1) echo "⚠️ $m: DRIFT detected (review, then --accept manually)" ;;
+                *) echo "🚨 $m: error (exit $rc)" ;;
+            esac
+        done
+    else
+        echo "ℹ️ BASELINE_SCRIPT_DIR not set; module drift checks skipped."
+    fi
+    echo ""
 
     # ----------------------------------------------------------------------
     # FOOTER
