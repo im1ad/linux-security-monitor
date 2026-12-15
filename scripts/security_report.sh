@@ -305,10 +305,10 @@ echo ""
     # 15. SUID/SGID Binaries
     # ----------------------------------------------------------------------
     echo "--- 15. SUID/SGID Binaries ---"
-    TOTAL_SUID=$(sudo find / -type f \( -perm -4000 -o -perm -2000 \) 2>/dev/null | wc -l)
+    TOTAL_SUID=$(sudo find / -xdev -type f \( -perm -4000 -o -perm -2000 \) 2>/dev/null | wc -l)
     if [ "$TOTAL_SUID" -gt 150 ]; then
         echo "⚠️  Unusually high: $TOTAL_SUID SUID/SGID files."
-        sudo find / -type f \( -perm -4000 -o -perm -2000 \) 2>/dev/null | head -10
+        sudo find / -xdev -type f \( -perm -4000 -o -perm -2000 \) 2>/dev/null | head -10
     else
         echo "✅ Total SUID/SGID files: $TOTAL_SUID (normal range)."
     fi
@@ -565,7 +565,7 @@ echo ""
     # 23. Browser Extensions Review (Brave)
     # ----------------------------------------------------------------------
     echo "--- 23. Brave Extensions ---"
-    USER_HOME="$HOME"
+    USER_HOME="${USER_HOME:-$HOME}"
     BRAVE_DIR="$USER_HOME/.var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser"
 
     if [ -d "$BRAVE_DIR" ]; then
@@ -649,8 +649,8 @@ echo ""
         echo "✅ Baseline created. Run again tomorrow to see changes."
     else
         BASELINE_PACKAGES=$(cat "$BASELINE_FILE")
-        NEW_PACKAGES=$(comm -23 <(echo "$CURRENT_PACKAGES" | sort) <(echo "$BASELINE_PACKAGES" | sort))
-        REMOVED_PACKAGES=$(comm -13 <(echo "$CURRENT_PACKAGES" | sort) <(echo "$BASELINE_PACKAGES" | sort))
+        NEW_PACKAGES=$(LC_ALL=C comm -23 <(echo "$CURRENT_PACKAGES" | LC_ALL=C sort) <(echo "$BASELINE_PACKAGES" | LC_ALL=C sort))
+        REMOVED_PACKAGES=$(LC_ALL=C comm -13 <(echo "$CURRENT_PACKAGES" | LC_ALL=C sort) <(echo "$BASELINE_PACKAGES" | LC_ALL=C sort))
         
         if [ -n "$NEW_PACKAGES" ]; then
             echo "⚠️  New packages installed since last check:"
